@@ -1,0 +1,35 @@
+name: Wake Crontinel box
+
+# The Crontinel dev box pauses after 30 min idle, and a paused box runs no scheduled tasks.
+# Wake it 20 min before each schedule (UTC): Tue 05:00 weekly SEO run, 16 Dec 04:00 PITR drill.
+# GitHub can delay cron runs by 10+ min, hence the lead. A failed run emails the repo's watchers.
+on:
+  schedule:
+    - cron: '40 4 * * 2'
+    - cron: '40 3 16 12 *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      API: https://api.instabox.sh/v1/machines/m_agrcxtckb67l6vjbzgby3n722i
+      INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY_CRONTINEL }}
+    steps:
+      - name: Resume the box if it is paused
+        run: |
+          set -eu
+          state() { curl -fsS -m 20 -H "X-API-Key: $INSTABOX_API_KEY" "$API" | jq -r '(.state // .status // "unknown") | ascii_downcase'; }
+          s=$(state); echo "state before: $s"
+          if [ "$s" != "running" ]; then
+            curl -fsS -m 30 -X POST -H "X-API-Key: $INSTABOX_API_KEY" -H "Idempotency-Key: $(uuidgen)" "$API/resume" -o /dev/null
+            for i in $(seq 1 24); do
+              s=$(state); echo "state: $s"
+              [ "$s" = "running" ] && exit 0
+              sleep 5
+            done
+            echo "::error::box did not reach running (last state: $s)"; exit 1
+          fi
