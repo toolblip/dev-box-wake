@@ -1,3 +1,3 @@
 # dev-box-wake
 
-Wakes a paused cloud dev machine shortly before its scheduled jobs. The only workflow is `.github/workflows/wake-xx.yml`. It uses one repository secret, `INSTABOX_API_KEY`, and does nothing else.
+Wakes paused cloud dev machines shortly before their scheduled jobs. One workflow per server: `wake-xx.yml` and `wake-b13.yml`, each using its own repository secret `INSTABOX_API_KEY_<MACHINE>`. Nothing else runs here.
