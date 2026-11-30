@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 8
     env:
       API: https://api.instabox.sh/v1/machines/m_agrcxtckb67l6vjbzgby3n722i
-      INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY_CRONTINEL }}
+      INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY_B13 }}
     steps:
       - name: Resume the box if it is paused
         run: |
