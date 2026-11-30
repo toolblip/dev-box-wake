@@ -1,7 +1,7 @@
-name: Wake Crontinel box
+name: Wake instabox-b13
 
-# The Crontinel dev box pauses after 30 min idle, and a paused box runs no scheduled tasks.
-# Wake it 20 min before each schedule (UTC): Tue 05:00 weekly SEO run, 16 Dec 04:00 PITR drill.
+# Server instabox-b13 (Instabox machine b13) pauses after 30 min idle, and a paused box runs no
+# scheduled tasks. Resume it 20 min before each schedule on it (UTC): Tue 05:00, 16 Dec 04:00.
 # GitHub can delay cron runs by 10+ min, hence the lead. A failed run emails the repo's watchers.
 on:
   schedule:

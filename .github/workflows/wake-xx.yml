@@ -1,8 +1,9 @@
-name: Wake dev box
+name: Wake instabox-xx
 
-# The dev box pauses after 30 min idle, and a paused box runs no scheduled tasks. Resume it
-# 20 min before each schedule (UTC): Mon 03:00, Wed 09:00, Wed 10:00. GitHub can delay cron
-# runs by 10+ min, hence the lead. A failed run emails the repo's watchers.
+# Server instabox-xx (Instabox machine xx) pauses after 30 min idle, and a paused box runs no
+# scheduled tasks. Resume it 20 min before each schedule on it (UTC): Mon 03:00, Wed 09:00,
+# Wed 10:00. GitHub can delay cron runs by 10+ min, hence the lead. A failed run emails the
+# repo's watchers.
 on:
   schedule:
     - cron: '40 2 * * 1'
