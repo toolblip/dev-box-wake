@@ -1,0 +1,44 @@
+name: Wake a dev box
+
+# On-demand only: no cron. mba (or any allowed client) resumes a box with
+#   gh workflow run box-wake.yml -f machine=<xx|b13>
+# and the box pauses again on its own after 30 min idle. The per-server files
+# wake-xx.yml / wake-b13.yml stay disabled: their crons resumed boxes on a schedule.
+on:
+  workflow_dispatch:
+    inputs:
+      machine:
+        description: 'Instabox machine'
+        required: true
+        type: choice
+        options: [xx, b13]
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Resume the box if it is paused
+        env:
+          MACHINE: ${{ inputs.machine }}
+        run: |
+          set -eu
+          case "$MACHINE" in
+            xx)  API=https://api.instabox.sh/v1/machines/m_agrcwobwiuof3aciva2gvr4oxq
+                 KEY="${{ secrets.INSTABOX_API_KEY_XX }}" ;;
+            b13) API=https://api.instabox.sh/v1/machines/m_agrcxtckb67l6vjbzgby3n722i
+                 KEY="${{ secrets.INSTABOX_API_KEY_B13 }}" ;;
+            *) echo "::error::unknown machine $MACHINE"; exit 2 ;;
+          esac
+          state() { curl -fsS -m 20 -H "X-API-Key: $KEY" "$API" | jq -r '(.state // .status // "unknown") | ascii_downcase'; }
+          s=$(state); echo "state before: $s"
+          if [ "$s" = "running" ]; then echo "already running"; exit 0; fi
+          curl -fsS -m 30 -X POST -H "X-API-Key: $KEY" -H "Idempotency-Key: $(uuidgen)" "$API/resume" -o /dev/null
+          for i in $(seq 1 24); do
+            s=$(state); echo "state: $s"
+            [ "$s" = "running" ] && exit 0
+            sleep 5
+          done
+          echo "::error::box did not reach running (last state: $s)"; exit 1
