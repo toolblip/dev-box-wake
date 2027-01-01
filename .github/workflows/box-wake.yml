@@ -35,7 +35,22 @@ jobs:
           state() { curl -fsS -m 20 -H "X-API-Key: $KEY" "$API" | jq -r '(.state // .status // "unknown") | ascii_downcase'; }
           s=$(state); echo "state before: $s"
           if [ "$s" = "running" ]; then echo "already running"; exit 0; fi
-          curl -fsS -m 30 -X POST -H "X-API-Key: $KEY" -H "Idempotency-Key: $(uuidgen)" "$API/resume" -o /dev/null
+          # Instabox can refuse a resume with HTTP 409 for a while. A failed run emails the
+          # owner on every retry, so wait it out here and end with a warning, not a failure.
+          # Callers check the box itself for reachability. Other errors still fail.
+          body=$(mktemp)
+          for try in $(seq 1 6); do
+            code=$(curl -sS -m 30 -o "$body" -w '%{http_code}' -X POST -H "X-API-Key: $KEY" -H "Idempotency-Key: $(uuidgen)" "$API/resume")
+            case "$code" in
+              2??) break ;;
+              409) reason=$(jq -r '(.error.message? // .message? // .error? // empty) | tostring' "$body" 2>/dev/null | head -c 200 || true)
+                   echo "resume refused (409) attempt $try: ${reason:-no reason given}"
+                   s=$(state); [ "$s" = "running" ] && exit 0
+                   if [ "$try" -eq 6 ]; then echo "::warning::$MACHINE not resumed, provider still answers 409 (state: $s)"; exit 0; fi
+                   sleep 30 ;;
+              *) echo "::error::resume failed with HTTP $code"; exit 1 ;;
+            esac
+          done
           for i in $(seq 1 24); do
             s=$(state); echo "state: $s"
             [ "$s" = "running" ] && exit 0
